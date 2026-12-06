@@ -25,6 +25,9 @@ administrador del juego (que también participa) controla todo desde su propio l
 - **Superadmin** (`/superadmin`, usuario y contraseña): busca juegos, abre cualquier panel, regenera el link de admin
   (por ejemplo, si el admin lo perdió) y elimina juegos.
 
+- **Vista previa en WhatsApp**: imagen, ícono y descripción propios. El link de participante muestra el nombre del
+  juego y de la persona, nunca a quién le tocó. La imagen está en `public/og.jpg`.
+
 ### Detalles de privacidad
 
 - La visita de un participante se registra con JavaScript al abrir la página, así que las vistas previas de WhatsApp

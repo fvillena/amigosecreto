@@ -1,4 +1,6 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { pageMeta } from '@/lib/meta';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getAdminView, type Participant } from '@/lib/game';
@@ -28,6 +30,15 @@ import {
   setAssignmentsAction,
   updateGameAction,
 } from '@/app/actions';
+
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const view = await getAdminView((await params).token);
+  if (!view) return pageMeta('Amigo Secreto', 'Este link no existe o fue regenerado.');
+  return pageMeta(
+    `⚙️ Admin · ${view.game.name}`,
+    'Link de administrador del amigo secreto. No lo compartas: permite ver y editar todo.',
+  );
+}
 
 export default async function AdminPage({
   params,

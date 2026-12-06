@@ -1,8 +1,22 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { pageMeta } from '@/lib/meta';
 import { connection } from 'next/server';
 import { getParticipantView } from '@/lib/game';
 import { EventInfo, ReceiverCard } from '@/app/shared';
 import { Reveal, VisitTracker, WishEditor } from '@/app/components';
+
+type Props = { params: Promise<{ token: string }> };
+
+// Vista previa del link: nombra el juego y a la persona, nunca a quién le tocó.
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const view = await getParticipantView((await params).token);
+  if (!view) return pageMeta('Amigo Secreto', 'Este link no existe o fue regenerado.');
+  return pageMeta(
+    `🎁 ${view.game.name}`,
+    `${view.me.name}, este es tu link secreto: entra para ver a quién te tocó regalarle y dejar tus sugerencias.`,
+  );
+}
 
 export default async function ParticipantPage({ params }: { params: Promise<{ token: string }> }) {
   await connection();

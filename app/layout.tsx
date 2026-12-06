@@ -1,12 +1,19 @@
 import type { Metadata, Viewport } from 'next';
 import { ToastProvider } from './components';
+import { getBaseUrl } from '@/lib/url';
+import { pageMeta } from '@/lib/meta';
 import './globals.css';
 
-export const metadata: Metadata = {
-  title: 'Amigo Secreto',
-  description: 'Organiza tu amigo secreto sin registrarte.',
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    metadataBase: new URL(await getBaseUrl()),
+    robots: { index: false, follow: false },
+    ...pageMeta(
+      'Amigo Secreto',
+      'Organiza tu amigo secreto sin registrarte: sorteo, reglas especiales y sugerencias de regalo.',
+    ),
+  };
+}
 
 export const viewport: Viewport = {
   width: 'device-width',
