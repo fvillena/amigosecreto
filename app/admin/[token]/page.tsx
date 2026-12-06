@@ -19,6 +19,7 @@ import {
   adjustDrawAction,
   clearDrawAction,
   deleteGameAction,
+  regenerateAllTokensAction,
   drawAction,
   regenerateTokenAction,
   removeParticipantAction,
@@ -62,6 +63,13 @@ export default async function AdminPage({
         <div className="eyebrow">Panel de administración</div>
         <h1>{game.name}</h1>
       </div>
+
+      {sp.links && (
+        <div className="notice ok">
+          <strong>Se regeneraron todos los links.</strong> Los anteriores ya no funcionan. Guarda tu nuevo link de
+          administrador (abajo) y reenvíale su link nuevo a cada participante con el botón WhatsApp.
+        </div>
+      )}
 
       {sp.nuevo && (
         <div className="notice ok">
@@ -389,6 +397,23 @@ export default async function AdminPage({
 
       <div className="card">
         <h2>Zona peligrosa</h2>
+        <div className="stack">
+          <div>
+            <ActionForm
+              action={regenerateAllTokensAction}
+              hidden={hidden}
+              confirm={
+                '¿Regenerar TODOS los links? Los links actuales de todos los participantes y tu link de administrador ' +
+                'dejarán de funcionar. Tendrás que guardar tu nuevo link de admin y reenviarle el suyo a cada uno. ' +
+                'El sorteo, las reglas y las sugerencias no cambian.'
+              }
+            >
+              <Submit className="btn danger">Regenerar todos los links</Submit>
+            </ActionForm>
+            <p className="muted small" style={{ marginTop: 6 }}>
+              Útil si un link se filtró. Cambia los links de todos y tu link de admin; el sorteo no cambia.
+            </p>
+          </div>
         <ActionForm
           action={deleteGameAction}
           hidden={hidden}
@@ -396,6 +421,7 @@ export default async function AdminPage({
         >
           <Submit className="btn danger">Eliminar juego</Submit>
         </ActionForm>
+        </div>
       </div>
     </AssignmentsProvider>
   );

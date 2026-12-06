@@ -150,6 +150,19 @@ export async function setAssignmentsAction(_: ActionState, fd: FormData): Promis
   return run(() => G.setAssignments(str(fd, 'adminToken'), pairs));
 }
 
+export async function regenerateAllTokensAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  let newAdmin: string;
+  try {
+    newAdmin = await G.regenerateAllTokens(str(fd, 'adminToken'));
+  } catch (e) {
+    if (e instanceof G.UserError) return { ok: false, error: e.message };
+    console.error(e);
+    return { ok: false, error: 'No se pudieron regenerar los links. Intenta de nuevo.' };
+  }
+  revalidatePath('/', 'layout');
+  redirect(`/admin/${newAdmin}?links=1`);
+}
+
 export async function deleteGameAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const res = await run(() => G.deleteGame(str(fd, 'adminToken')));
   if (!res.ok) return res;

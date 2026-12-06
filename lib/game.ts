@@ -470,6 +470,27 @@ export async function regenerateParticipantToken(adminToken: string, participant
   return `Nuevo link para ${p.name}. El anterior ya no funciona.`;
 }
 
+/**
+ * Regenera todos los links del juego: el de admin y los de cada participante.
+ * Los anteriores dejan de funcionar. Se reinicia el estado "abrió su link"
+ * para saber quién ya abrió su link nuevo. Devuelve el nuevo token de admin.
+ */
+export async function regenerateAllTokens(adminToken: string): Promise<string> {
+  return withTx(async (c) => {
+    const game = await requireGame(c, adminToken, true);
+    const { rows } = await c.query('SELECT id FROM participants WHERE game_id = $1', [game.id]);
+    for (const r of rows) {
+      await c.query(
+        'UPDATE participants SET token = $2, first_seen_at = NULL, last_seen_at = NULL WHERE id = $1',
+        [r.id, newToken()],
+      );
+    }
+    const newAdmin = newToken();
+    await c.query('UPDATE games SET admin_token = $2, updated_at = now() WHERE id = $1', [game.id, newAdmin]);
+    return newAdmin;
+  });
+}
+
 // ---------- Escrituras: sugerencias ----------
 
 export interface WishInput {
