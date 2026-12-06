@@ -46,6 +46,14 @@ docker compose up -d --build
 
 La app queda en el puerto `APP_PORT` (por defecto 3000). Al arrancar, aplica sola las migraciones pendientes.
 
+> **Redes:** si conectas `app` a una red externa (por ejemplo, la de tu reverse proxy), deja también la red
+> `default`. Si no, `app` no puede llegar a `db` y el arranque queda en "esperando la base de datos":
+>
+> ```yaml
+>   app:
+>     networks: [default, mi-red-del-proxy]
+> ```
+
 ### Variables de entorno
 
 | Variable | Descripción |
