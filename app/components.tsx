@@ -196,22 +196,22 @@ export function WishEditor({
                 maxLength={300}
                 onChange={(e) => update(d.key, 'text', e.target.value)}
               />
-              <div className="row">
-                <input
-                  placeholder="Link (opcional)"
-                  value={d.url}
-                  inputMode="url"
-                  maxLength={1000}
-                  onChange={(e) => update(d.key, 'url', e.target.value)}
-                />
-                <input
-                  className="price"
-                  placeholder="Precio aprox."
-                  value={d.price}
-                  maxLength={60}
-                  onChange={(e) => update(d.key, 'price', e.target.value)}
-                />
-              </div>
+              <input
+                placeholder="Link (opcional), ej. https://tienda.cl/producto"
+                value={d.url}
+                inputMode="url"
+                autoCapitalize="none"
+                autoCorrect="off"
+                maxLength={1000}
+                onChange={(e) => update(d.key, 'url', e.target.value)}
+              />
+              <input
+                className="price"
+                placeholder="Precio aprox. (opcional)"
+                value={d.price}
+                maxLength={60}
+                onChange={(e) => update(d.key, 'price', e.target.value)}
+              />
             </div>
             <button
               type="button"
