@@ -36,9 +36,13 @@ administrador del juego (que también participa) controla todo desde su propio l
 ## Despliegue con Docker
 
 ```bash
-cp .env.example .env      # completa los valores
+cp .env.example .env                              # completa los valores
+cp docker-compose.example.yml docker-compose.yml  # ajústalo a tu VM si hace falta
 docker compose up -d --build
 ```
+
+`docker-compose.yml` y `.env` no se versionan (están en `.gitignore`), así que puedes adaptarlos a tu servidor
+(puertos, redes, proxy, etc.) sin conflictos al hacer `git pull`.
 
 La app queda en el puerto `APP_PORT` (por defecto 3000). Al arrancar, aplica sola las migraciones pendientes.
 
