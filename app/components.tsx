@@ -161,7 +161,6 @@ interface ItemDraft {
   key: number;
   text: string;
   url: string;
-  price: string;
 }
 
 export function WishEditor({
@@ -169,19 +168,21 @@ export function WishEditor({
   notes,
   hidden,
 }: {
-  items: { text: string; url: string; price: string }[];
+  items: { text: string; url: string }[];
   notes: string;
   hidden: Record<string, string>;
 }) {
   const nextKey = useRef(items.length + 1);
   const [drafts, setDrafts] = useState<ItemDraft[]>(() =>
-    items.length ? items.map((i, idx) => ({ ...i, key: idx })) : [{ key: 0, text: '', url: '', price: '' }],
+    items.length
+      ? items.map((i, idx) => ({ key: idx, text: i.text, url: i.url }))
+      : [{ key: 0, text: '', url: '' }],
   );
 
   const update = (key: number, field: keyof Omit<ItemDraft, 'key'>, value: string) =>
     setDrafts((ds) => ds.map((d) => (d.key === key ? { ...d, [field]: value } : d)));
 
-  const payload = JSON.stringify(drafts.map(({ text, url, price }) => ({ text, url, price })));
+  const payload = JSON.stringify(drafts.map(({ text, url }) => ({ text, url })));
 
   return (
     <ActionForm action={saveWishesAction} hidden={{ ...hidden, items: payload }} className="stack">
@@ -205,13 +206,6 @@ export function WishEditor({
                 maxLength={1000}
                 onChange={(e) => update(d.key, 'url', e.target.value)}
               />
-              <input
-                className="price"
-                placeholder="Precio aprox. (opcional)"
-                value={d.price}
-                maxLength={60}
-                onChange={(e) => update(d.key, 'price', e.target.value)}
-              />
             </div>
             <button
               type="button"
@@ -228,7 +222,7 @@ export function WishEditor({
         <button
           type="button"
           className="btn small ghost"
-          onClick={() => setDrafts((ds) => [...ds, { key: nextKey.current++, text: '', url: '', price: '' }])}
+          onClick={() => setDrafts((ds) => [...ds, { key: nextKey.current++, text: '', url: '' }])}
         >
           + Agregar sugerencia
         </button>

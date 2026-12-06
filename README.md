@@ -20,7 +20,7 @@ administrador del juego (que también participa) controla todo desde su propio l
 - **Asignaciones ocultas para el admin**: parten censuradas (██████) para que el admin, que también juega, no se lleve
   la sorpresa. Con "👀 Mostrar asignaciones" se ven y se pueden editar. La elección se recuerda solo en esa pestaña.
 - **Edición manual** de las asignaciones, con aviso si no cumplen las reglas.
-- **Sugerencias de regalo**: lista de ítems (texto, link opcional, precio aproximado) más notas libres. Se pueden editar siempre.
+- **Sugerencias de regalo**: lista de ítems (texto y link opcional) más notas libres. El monto lo define el presupuesto del juego. Se pueden editar siempre.
 - **Datos del evento**: fecha, hora, lugar, presupuesto y un mensaje para todos.
 - **Superadmin** (`/superadmin`, usuario y contraseña): busca juegos, abre cualquier panel, regenera el link de admin
   (por ejemplo, si el admin lo perdió) y elimina juegos.

@@ -496,7 +496,7 @@ export async function regenerateAllTokens(adminToken: string): Promise<string> {
 export interface WishInput {
   text: string;
   url: string;
-  price: string;
+  price?: string;
 }
 
 async function writeWishes(participantId: string, items: WishInput[], notes: string) {

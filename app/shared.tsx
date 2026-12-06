@@ -48,7 +48,6 @@ export function WishList({ person }: { person: Participant }) {
               ) : (
                 i.text
               )}
-              {i.price && <span className="price"> · {i.price}</span>}
             </li>
           ))}
         </ul>
