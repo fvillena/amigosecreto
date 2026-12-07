@@ -28,13 +28,17 @@ administrador del juego (que también participa) controla todo desde su propio l
 - **Vista previa en WhatsApp**: imagen, ícono y descripción propios. El link de participante muestra el nombre del
   juego y de la persona, nunca a quién le tocó. La imagen está en `public/og.jpg`.
 
+- **SEO**: solo la página de inicio se indexa, con contenido, preguntas frecuentes, datos estructurados (JSON-LD),
+  `robots.txt`, `sitemap.xml`, URL canónica y manifiesto. Los links de juegos, el panel de admin y el superadmin
+  llevan `noindex`. Define `APP_URL` para que la URL canónica y el sitemap usen tu dominio.
+
 ### Detalles de privacidad
 
 - La visita de un participante se registra con JavaScript al abrir la página, así que las vistas previas de WhatsApp
   no cuentan como "abrió su link".
 - El resultado se muestra al tocar "Ver a quién me tocó", para que nadie lo vea por accidente.
 - `Referrer-Policy: no-referrer`: el link secreto no se filtra al hacer clic en los links de las sugerencias.
-- `noindex` para que los buscadores no indexen nada.
+- `noindex` en los links de juegos, el panel de admin y el superadmin.
 
 ## Despliegue con Docker
 

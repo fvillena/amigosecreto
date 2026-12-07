@@ -7,6 +7,8 @@ import './globals.css';
 export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(await getBaseUrl()),
+    applicationName: 'Amigo Secreto',
+    // Por defecto nada se indexa (links secretos, paneles). La página de inicio lo habilita.
     robots: { index: false, follow: false },
     ...pageMeta(
       'Amigo Secreto',
