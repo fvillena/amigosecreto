@@ -13,6 +13,7 @@ import {
 } from 'react';
 import type { ActionState } from './actions';
 import { markSeenAction, saveWishesAction } from './actions';
+import { buildRules, violations, type Restriction } from '@/lib/draw';
 
 type Action = (prev: ActionState, fd: FormData) => Promise<ActionState>;
 
@@ -102,10 +103,18 @@ export function ActionForm({
   );
 }
 
-export function Submit({ children, className }: { children: ReactNode; className?: string }) {
+export function Submit({
+  children,
+  className,
+  disabled = false,
+}: {
+  children: ReactNode;
+  className?: string;
+  disabled?: boolean;
+}) {
   const pending = useContext(PendingCtx);
   return (
-    <button type="submit" className={className} disabled={pending}>
+    <button type="submit" className={className} disabled={pending || disabled}>
       {pending ? '…' : children}
     </button>
   );
@@ -317,4 +326,151 @@ export function Secret({ children, fallback }: { children: ReactNode; fallback?:
   const { revealed } = useContext(RevealCtx);
   if (revealed) return <>{children}</>;
   return <>{fallback ?? <span className="censored" aria-label="Oculto">██████</span>}</>;
+}
+
+// ---------- Edición manual de asignaciones ----------
+
+export function AssignmentEditor({
+  people,
+  initial,
+  restrictions,
+  adminToken,
+  action,
+}: {
+  people: { id: string; name: string }[];
+  initial: Record<string, string>;
+  restrictions: Restriction[];
+  adminToken: string;
+  action: Action;
+}) {
+  const [draft, setDraft] = useState<Record<string, string>>(initial);
+  const [note, setNote] = useState('');
+  const nameOf = (id: string | undefined) => people.find((p) => p.id === id)?.name ?? '—';
+
+  const change = (giver: string, receiver: string) => {
+    const next = { ...draft, [giver]: receiver };
+    const old = draft[giver];
+    const other = people.find((p) => p.id !== giver && next[p.id] === receiver)?.id;
+    let msg = '';
+    if (other) {
+      if (old && old !== other) {
+        // Intercambio: quien tenía a `receiver` pasa a tener el anterior de `giver`.
+        next[other] = old;
+        msg = `Intercambio automático: ahora ${nameOf(other)} le regala a ${nameOf(old)}.`;
+      } else {
+        msg = `${nameOf(receiver)} quedó asignado/a a dos personas: corrige la asignación de ${nameOf(other)}.`;
+      }
+    }
+    setDraft(next);
+    setNote(msg);
+  };
+
+  // Problemas que impiden guardar: alguien sin regalar, sin recibir, o recibiendo de dos.
+  const blocking: string[] = [];
+  const receivedBy = new Map<string, string[]>();
+  for (const p of people) {
+    const r = draft[p.id];
+    if (!r) blocking.push(`${p.name} no tiene a quién regalarle.`);
+    else receivedBy.set(r, [...(receivedBy.get(r) ?? []), p.id]);
+  }
+  for (const p of people) {
+    const g = receivedBy.get(p.id) ?? [];
+    if (g.length === 0) blocking.push(`Nadie le regala a ${p.name}.`);
+    if (g.length > 1) blocking.push(`${p.name} le sale a ${g.map(nameOf).join(' y ')}.`);
+  }
+
+  // Avisos de reglas (se puede guardar igual: el admin puede saltárselas).
+  let warnings: string[] = [];
+  if (blocking.length === 0) {
+    const rr = buildRules(
+      people.map((p) => p.id),
+      restrictions,
+      (id) => nameOf(id),
+    );
+    if (rr.ok) warnings = violations(rr.rules, new Map(Object.entries(draft)), (id) => nameOf(id));
+  }
+
+  const changed = people.filter((p) => draft[p.id] !== initial[p.id]);
+  const dirty = changed.length > 0;
+  const conflicted = new Set(
+    people.filter((p) => draft[p.id] && (receivedBy.get(draft[p.id])?.length ?? 0) > 1).map((p) => p.id),
+  );
+
+  return (
+    <ActionForm action={action} hidden={{ adminToken }} className="stack">
+      <table className="assign-table">
+        <tbody>
+          {people.map((p) => (
+            <tr key={p.id} className={conflicted.has(p.id) ? 'conflict' : draft[p.id] !== initial[p.id] ? 'changed' : ''}>
+              <td className="giver">{p.name}</td>
+              <td className="arrow">→</td>
+              <td>
+                <select
+                  name={`to_${p.id}`}
+                  value={draft[p.id] ?? ''}
+                  autoComplete="off"
+                  aria-label={`A quién le regala ${p.name}`}
+                  onChange={(e) => change(p.id, e.target.value)}
+                >
+                  <option value="" disabled>
+                    —
+                  </option>
+                  {people
+                    .filter((o) => o.id !== p.id)
+                    .map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.name}
+                      </option>
+                    ))}
+                </select>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {note && <p className="small muted">{note}</p>}
+      {blocking.length > 0 && (
+        <div className="notice error">
+          No se puede guardar así:
+          <ul>
+            {blocking.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {warnings.length > 0 && (
+        <div className="notice">
+          No cumple las reglas especiales (puedes guardar igual):
+          <ul>
+            {warnings.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {dirty && (
+        <p className="small" style={{ color: 'var(--amber)', fontWeight: 600 }}>
+          Cambios sin guardar ({changed.length}). Los participantes siguen viendo la asignación anterior.
+        </p>
+      )}
+      <div className="actions">
+        <Submit className="btn primary" disabled={!dirty || blocking.length > 0}>
+          Guardar cambios
+        </Submit>
+        <button
+          type="button"
+          className="btn"
+          disabled={!dirty}
+          onClick={() => {
+            setDraft(initial);
+            setNote('');
+          }}
+        >
+          Descartar cambios
+        </button>
+      </div>
+    </ActionForm>
+  );
 }

@@ -8,6 +8,7 @@ import { getBaseUrl } from '@/lib/url';
 import { formatDateTime } from '@/lib/format';
 import {
   ActionForm,
+  AssignmentEditor,
   AssignmentsProvider,
   CopyButton,
   RestrictionFields,
@@ -310,40 +311,21 @@ export default async function AdminPage({
               <div style={{ marginBottom: 8 }}>
                 <RevealToggle />
               </div>
-            <ActionForm
+            <AssignmentEditor
               key={participants.map((p) => `${p.id}:${p.receiverId}`).join('|')}
+              people={participants.map(({ id, name }) => ({ id, name }))}
+              initial={Object.fromEntries(
+                participants.filter((p) => p.receiverId).map((p) => [p.id, p.receiverId as string]),
+              )}
+              restrictions={restrictions.map(({ giverId, receiverId, kind, bothWays }) => ({
+                giverId,
+                receiverId,
+                kind,
+                bothWays,
+              }))}
+              adminToken={token}
               action={setAssignmentsAction}
-              hidden={hidden}
-              className="stack"
-            >
-              <table className="assign-table">
-                <tbody>
-                  {participants.map((p) => (
-                    <tr key={p.id}>
-                      <td className="giver">{p.name}</td>
-                      <td className="arrow">→</td>
-                      <td>
-                        <select name={`to_${p.id}`} defaultValue={p.receiverId ?? ''} aria-label={`A quién le regala ${p.name}`}>
-                          <option value="" disabled>
-                            —
-                          </option>
-                          {participants
-                            .filter((o) => o.id !== p.id)
-                            .map((o) => (
-                              <option key={o.id} value={o.id}>
-                                {o.name}
-                              </option>
-                            ))}
-                        </select>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <div className="actions">
-                <Submit className="btn">Guardar cambios manuales</Submit>
-              </div>
-            </ActionForm>
+            />
             </Secret>
 
             <div className="actions" style={{ marginTop: 16 }}>

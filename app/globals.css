@@ -224,3 +224,6 @@ details[open] > summary { margin-bottom: 8px; }
 .faq details p { margin: 8px 0 0; color: var(--muted); }
 .cta { max-width: 420px; }
 .footer { margin-top: 32px; }
+.assign-table tr.changed td { background: #fff8e6; }
+.assign-table tr.conflict td { background: #fdeceb; }
+.assign-table tr.conflict select { border-color: var(--red); }
