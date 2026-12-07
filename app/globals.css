@@ -227,3 +227,9 @@ details[open] > summary { margin-bottom: 8px; }
 .assign-table tr.changed td { background: #fff8e6; }
 .assign-table tr.conflict td { background: #fdeceb; }
 .assign-table tr.conflict select { border-color: var(--red); }
+
+.save-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.save-state { font-size: 0.9rem; font-weight: 600; }
+.save-state.dirty { color: var(--amber); }
+.save-state.saved { color: var(--green); }
+.save-state.error { color: var(--red); }

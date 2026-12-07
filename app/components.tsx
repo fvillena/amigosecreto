@@ -55,7 +55,51 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 // ---------- Formulario genérico para server actions ----------
 
-const PendingCtx = createContext(false);
+// Contexto del formulario: envío en curso y, si se siguen los cambios, el estado de guardado.
+interface FormState {
+  pending: boolean;
+  tracked: boolean;
+  dirty: boolean;
+  status: 'idle' | 'saved' | 'error';
+  message?: string;
+}
+const FormCtx = createContext<FormState>({ pending: false, tracked: false, dirty: false, status: 'idle' });
+
+// Formularios con cambios sin guardar en la página (para avisar antes de salir).
+const dirtyForms = new Set<symbol>();
+let leaveGuardInstalled = false;
+const LEAVE_TEXT = 'Tienes cambios sin guardar. ¿Salir de todas formas?';
+
+function installLeaveGuard() {
+  if (leaveGuardInstalled || typeof window === 'undefined') return;
+  leaveGuardInstalled = true;
+  window.addEventListener('beforeunload', (e) => {
+    if (dirtyForms.size === 0) return;
+    e.preventDefault();
+    e.returnValue = '';
+  });
+  // Los links internos de Next no disparan beforeunload: se interceptan aquí.
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (dirtyForms.size === 0 || e.defaultPrevented) return;
+      const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!a || a.target === '_blank' || a.getAttribute('href')?.startsWith('#')) return;
+      if (!window.confirm(LEAVE_TEXT)) {
+        e.preventDefault();
+        e.stopPropagation();
+      } else {
+        dirtyForms.clear();
+      }
+    },
+    true,
+  );
+}
+
+function serialize(form: HTMLFormElement | FormData): string {
+  const fd = form instanceof FormData ? form : new FormData(form);
+  return JSON.stringify([...fd.entries()].map(([k, v]) => [k, typeof v === 'string' ? v : '']));
+}
 
 export function ActionForm({
   action,
@@ -64,6 +108,8 @@ export function ActionForm({
   children,
   className,
   resetOnSuccess = false,
+  trackChanges = false,
+  resetKey,
 }: {
   action: Action;
   hidden?: Record<string, string>;
@@ -71,12 +117,80 @@ export function ActionForm({
   children: ReactNode;
   className?: string;
   resetOnSuccess?: boolean;
+  /** Muestra "cambios sin guardar / guardado / no se guardó" junto al botón y avisa antes de salir. */
+  trackChanges?: boolean;
+  /** Si cambia, lo que muestra el formulario pasa a ser el nuevo estado guardado. */
+  resetKey?: string;
 }) {
   const toast = useContext(ToastCtx);
   const formRef = useRef<HTMLFormElement>(null);
+  const snapshot = useRef<string | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [status, setStatus] = useState<FormState['status']>('idle');
+  const [message, setMessage] = useState<string | undefined>();
+  const [id] = useState(() => Symbol('form'));
+  const justSaved = useRef(false);
+
+  // Refs con el valor actual: recompute corre después de cada render y solo debe llamar a
+  // setState cuando algo cambió de verdad (si no, provoca un ciclo infinito de renders).
+  const dirtyRef = useRef(false);
+  const statusRef = useRef<FormState['status']>('idle');
+  dirtyRef.current = dirty;
+  statusRef.current = status;
+
+  const recompute = useCallback(() => {
+    if (!trackChanges || !formRef.current || snapshot.current === null) return;
+    const d = serialize(formRef.current) !== snapshot.current;
+    if (d !== dirtyRef.current) {
+      dirtyRef.current = d;
+      setDirty(d);
+    }
+    if (d && statusRef.current === 'saved') {
+      statusRef.current = 'idle';
+      setStatus('idle');
+    }
+  }, [trackChanges]);
+
+  // Estado inicial = lo guardado (y de nuevo cada vez que cambia resetKey).
+  useEffect(() => {
+    if (trackChanges && formRef.current) {
+      snapshot.current = serialize(formRef.current);
+      if (dirtyRef.current) setDirty(false);
+      // Si lo guardado cambió por otra acción (ej. re-sorteo), el mensaje anterior ya no aplica.
+      if (!justSaved.current && statusRef.current !== 'idle') setStatus('idle');
+      justSaved.current = false;
+    }
+  }, [trackChanges, resetKey]);
+  // Recalcular después de cada render (cubre campos ocultos que cambian con el estado).
+  useEffect(() => {
+    recompute();
+  });
+  // Aviso al salir si hay cambios sin guardar.
+  useEffect(() => {
+    if (!trackChanges) return;
+    if (dirty) {
+      installLeaveGuard();
+      dirtyForms.add(id);
+    } else dirtyForms.delete(id);
+    return () => {
+      dirtyForms.delete(id);
+    };
+  }, [dirty, trackChanges, id]);
+
   const [, formAction, pending] = useActionState(async (prev: ActionState, fd: FormData) => {
     const res = await action(prev, fd);
-    if (res?.error) toast({ text: res.error, kind: 'error' });
+    if (trackChanges) {
+      if (res?.ok) {
+        snapshot.current = serialize(fd);
+        justSaved.current = true;
+        setStatus('saved');
+        setMessage(res.message);
+        recompute();
+      } else {
+        setStatus('error');
+        setMessage(res?.error);
+      }
+    } else if (res?.error) toast({ text: res.error, kind: 'error' });
     else if (res?.message) toast({ text: res.message, kind: 'ok' });
     if (res?.ok && resetOnSuccess) formRef.current?.reset();
     return res;
@@ -86,6 +200,8 @@ export function ActionForm({
     <form
       ref={formRef}
       className={className}
+      onInput={recompute}
+      onChange={recompute}
       onSubmit={(e) => {
         // Envío manual: evita que React reinicie el formulario (y borre lo escrito) cuando hay error.
         e.preventDefault();
@@ -98,7 +214,7 @@ export function ActionForm({
       {Object.entries(hidden).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
-      <PendingCtx.Provider value={pending}>{children}</PendingCtx.Provider>
+      <FormCtx.Provider value={{ pending, tracked: trackChanges, dirty, status, message }}>{children}</FormCtx.Provider>
     </form>
   );
 }
@@ -107,16 +223,34 @@ export function Submit({
   children,
   className,
   disabled = false,
+  dirtyText = 'Cambios sin guardar',
 }: {
   children: ReactNode;
   className?: string;
   disabled?: boolean;
+  /** Texto cuando hay cambios sin guardar (solo en formularios con trackChanges). */
+  dirtyText?: string;
 }) {
-  const pending = useContext(PendingCtx);
-  return (
-    <button type="submit" className={className} disabled={pending || disabled}>
+  const { pending, tracked, dirty, status, message } = useContext(FormCtx);
+  const button = (
+    <button type="submit" className={className} disabled={pending || disabled || (tracked && !dirty)}>
       {pending ? '…' : children}
     </button>
+  );
+  if (!tracked) return button;
+
+  let state: ReactNode = null;
+  if (pending) state = <span className="save-state muted">Guardando…</span>;
+  else if (dirty && status === 'error')
+    state = <span className="save-state error">✕ No se guardó: {message}</span>;
+  else if (dirty) state = <span className="save-state dirty">● {dirtyText}</span>;
+  else if (status === 'saved') state = <span className="save-state saved">✓ {message || 'Guardado'}</span>;
+
+  return (
+    <div className="save-row">
+      {button}
+      <span aria-live="polite">{state}</span>
+    </div>
   );
 }
 
@@ -191,10 +325,13 @@ export function WishEditor({
   const update = (key: number, field: keyof Omit<ItemDraft, 'key'>, value: string) =>
     setDrafts((ds) => ds.map((d) => (d.key === key ? { ...d, [field]: value } : d)));
 
-  const payload = JSON.stringify(drafts.map(({ text, url }) => ({ text, url })));
+  // Las filas vacías no se guardan, así que tampoco cuentan como cambio.
+  const payload = JSON.stringify(
+    drafts.filter((d) => d.text.trim() || d.url.trim()).map(({ text, url }) => ({ text, url })),
+  );
 
   return (
-    <ActionForm action={saveWishesAction} hidden={{ ...hidden, items: payload }} className="stack">
+    <ActionForm action={saveWishesAction} hidden={{ ...hidden, items: payload }} className="stack" trackChanges>
       <div className="wish-list">
         {drafts.map((d, idx) => (
           <div key={d.key} className="wish-row">
@@ -343,8 +480,17 @@ export function AssignmentEditor({
   adminToken: string;
   action: Action;
 }) {
+  // Cuando cambia lo guardado (se guardó, se re-sorteó, se agregó alguien), la tabla lo refleja
+  // en el mismo render, para que el formulario tome eso como el nuevo estado "guardado".
+  const initialKey = JSON.stringify(initial);
+  const [base, setBase] = useState(initialKey);
   const [draft, setDraft] = useState<Record<string, string>>(initial);
   const [note, setNote] = useState('');
+  if (base !== initialKey) {
+    setBase(initialKey);
+    setDraft(initial);
+    setNote('');
+  }
   const nameOf = (id: string | undefined) => people.find((p) => p.id === id)?.name ?? '—';
 
   const change = (giver: string, receiver: string) => {
@@ -397,7 +543,7 @@ export function AssignmentEditor({
   );
 
   return (
-    <ActionForm action={action} hidden={{ adminToken }} className="stack">
+    <ActionForm action={action} hidden={{ adminToken }} className="stack" trackChanges resetKey={initialKey}>
       <table className="assign-table">
         <tbody>
           {people.map((p) => (
@@ -450,13 +596,12 @@ export function AssignmentEditor({
           </ul>
         </div>
       )}
-      {dirty && (
-        <p className="small" style={{ color: 'var(--amber)', fontWeight: 600 }}>
-          Cambios sin guardar ({changed.length}). Los participantes siguen viendo la asignación anterior.
-        </p>
-      )}
       <div className="actions">
-        <Submit className="btn primary" disabled={!dirty || blocking.length > 0}>
+        <Submit
+          className="btn primary"
+          disabled={!dirty || blocking.length > 0}
+          dirtyText={`Cambios sin guardar (${changed.length}): los participantes siguen viendo la asignación anterior`}
+        >
           Guardar cambios
         </Submit>
         <button

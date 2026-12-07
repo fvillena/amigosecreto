@@ -312,7 +312,6 @@ export default async function AdminPage({
                 <RevealToggle />
               </div>
             <AssignmentEditor
-              key={participants.map((p) => `${p.id}:${p.receiverId}`).join('|')}
               people={participants.map(({ id, name }) => ({ id, name }))}
               initial={Object.fromEntries(
                 participants.filter((p) => p.receiverId).map((p) => [p.id, p.receiverId as string]),
@@ -351,7 +350,7 @@ export default async function AdminPage({
       {/* ---------- Datos del evento ---------- */}
       <div className="card">
         <h2>Datos del evento</h2>
-        <ActionForm action={updateGameAction} hidden={hidden} className="stack">
+        <ActionForm action={updateGameAction} hidden={hidden} className="stack" trackChanges>
           <label className="field">
             <span>Nombre del juego</span>
             <input name="name" defaultValue={game.name} required maxLength={120} />
