@@ -5,3 +5,6 @@ node_modules
 .env.*
 !.env.example
 *.log
+
+# Datos de Postgres del docker-compose (bind mount ./pgdata): nunca van a la imagen
+pgdata
