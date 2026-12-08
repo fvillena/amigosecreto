@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getAdminView, type Participant } from '@/lib/game';
 import { getBaseUrl } from '@/lib/url';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatRelative } from '@/lib/format';
 import {
   ActionForm,
   AssignmentEditor,
@@ -138,7 +138,7 @@ export default async function AdminPage({
               <div className="chips">
                 {p.firstSeenAt ? (
                   <span className="chip ok" title={`Última visita: ${formatDateTime(p.lastSeenAt)}`}>
-                    ✓ Abrió su link
+                    ✓ Abrió su link · última visita {formatRelative(p.lastSeenAt)}
                   </span>
                 ) : (
                   <span className="chip warn">No ha abierto su link</span>
@@ -225,6 +225,7 @@ export default async function AdminPage({
         <h2>Reglas especiales</h2>
         <p className="muted small">
           Solo tú las ves. Ejemplos: una pareja que no se puede sacar entre sí, o forzar a quién le sale a alguien.
+          {drawn && ' Como ya sorteaste, al agregar una regla el sorteo se ajusta solo, cambiando lo mínimo posible.'}
         </p>
         {rulesError && <div className="notice error">{rulesError}</div>}
         {restrictions.length > 0 && (

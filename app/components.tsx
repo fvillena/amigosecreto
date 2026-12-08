@@ -338,12 +338,14 @@ export function WishEditor({
             <div className="wish-num">{idx + 1}</div>
             <div className="wish-fields">
               <input
+                aria-label={`Sugerencia ${idx + 1}`}
                 placeholder="¿Qué te gustaría? (ej. un libro de cocina)"
                 value={d.text}
                 maxLength={300}
                 onChange={(e) => update(d.key, 'text', e.target.value)}
               />
               <input
+                aria-label={`Link de la sugerencia ${idx + 1} (opcional)`}
                 placeholder="Link (opcional), ej. https://tienda.cl/producto"
                 value={d.url}
                 inputMode="url"
@@ -389,7 +391,7 @@ export function RestrictionFields({ people }: { people: { id: string; name: stri
   return (
     <div className="restriction-form">
       <div className="row wrap">
-        <select name="giverId" required defaultValue="">
+        <select name="giverId" required defaultValue="" aria-label="Persona que regala">
           <option value="" disabled>
             Persona…
           </option>
@@ -399,11 +401,11 @@ export function RestrictionFields({ people }: { people: { id: string; name: stri
             </option>
           ))}
         </select>
-        <select name="kind" value={kind} onChange={(e) => setKind(e.target.value)}>
+        <select name="kind" value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Tipo de regla">
           <option value="forbid">no le puede salir</option>
           <option value="must">le sale sí o sí</option>
         </select>
-        <select name="receiverId" required defaultValue="">
+        <select name="receiverId" required defaultValue="" aria-label="Persona que recibe">
           <option value="" disabled>
             Persona…
           </option>

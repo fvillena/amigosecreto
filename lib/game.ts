@@ -566,25 +566,53 @@ export async function addRestriction(
       kind,
       bothWays: kind === 'forbid' && bothWays,
     };
+    if (existing.some((e) => coversRestriction(e, candidate))) {
+      throw new UserError('Esa regla ya existe.');
+    }
     const rr = buildRules(
       ps.map((p) => p.id),
       toRuleRestrictions([...existing, candidate]),
       nameLookup(ps),
     );
     if (!rr.ok) throw new UserError(rr.error);
+    // Una regla más amplia reemplaza a las que ya cubre (ej. "en ambos sentidos" sobre una de un sentido).
+    const redundant = existing.filter((e) => coversRestriction(candidate, e)).map((e) => e.id);
+    if (redundant.length) {
+      await c.query('DELETE FROM restrictions WHERE game_id = $1 AND id = ANY($2::uuid[])', [game.id, redundant]);
+    }
     await c.query(
       'INSERT INTO restrictions (game_id, giver_id, receiver_id, kind, both_ways) VALUES ($1,$2,$3,$4,$5)',
       [game.id, g.id, r.id, kind, candidate.bothWays],
     );
     await touch(c, game.id);
-    let msg = 'Restricción agregada.';
-    if (game.drawnAt && !violations(rr.rules, currentAssignment(ps), (x) => x).length) {
-      msg += ' El sorteo actual ya la cumple.';
-    } else if (game.drawnAt) {
-      msg += ' El sorteo actual no la cumple: usa "Ajustar sorteo".';
+    if (!game.drawnAt) return 'Restricción agregada.';
+    if (!violations(rr.rules, currentAssignment(ps), (x) => x).length) {
+      return 'Restricción agregada. El sorteo actual ya la cumple.';
     }
-    return msg;
+    // El sorteo no la cumple: se ajusta con cambios mínimos. Si no hay forma, se revierte todo.
+    let changed: string[];
+    try {
+      changed = await repairIfDrawn(c, game);
+    } catch (err) {
+      if (err instanceof UserError) {
+        throw new UserError(
+          `No se agregó la regla porque no quedaría ningún sorteo posible: ${err.message.replace(/^No se pudo ajustar el sorteo: /, '')}`,
+        );
+      }
+      throw err;
+    }
+    return `Restricción agregada.${changedMessage(changed)}`;
   });
+}
+
+/** ¿La regla `e` ya cubre todo lo que pide `c`? (para no guardar reglas repetidas) */
+function coversRestriction(e: Restriction, c: Restriction): boolean {
+  if (e.kind !== c.kind) return false;
+  const same = e.giverId === c.giverId && e.receiverId === c.receiverId;
+  if (c.kind === 'must') return same;
+  const reversed = e.giverId === c.receiverId && e.receiverId === c.giverId;
+  if (e.bothWays) return same || reversed;
+  return same && !c.bothWays;
 }
 
 export async function removeRestriction(adminToken: string, restrictionId: string) {
