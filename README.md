@@ -61,6 +61,11 @@ La app queda en el puerto `APP_PORT` (por defecto 3000). Al arrancar, aplica sol
 >     networks: [default, mi-red-del-proxy]
 > ```
 
+### Despliegue automático
+
+Con un runner de GitHub Actions instalado en la VM, cada push a `main` se despliega solo. Las instrucciones están en
+[docs/DEPLOY.md](docs/DEPLOY.md).
+
 ### Variables de entorno
 
 | Variable | Descripción |

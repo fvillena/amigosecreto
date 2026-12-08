@@ -1,0 +1,69 @@
+# Despliega a producción en cada push a main, usando un runner propio instalado en la VM.
+# Instrucciones de instalación: docs/DEPLOY.md
+name: Desplegar
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # botón "Run workflow" en la pestaña Actions
+
+# Nunca dos despliegues a la vez; si llegan varios pushes seguidos, se despliega el último.
+concurrency:
+  group: produccion
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # Solo en el repositorio original (no en forks) y solo en el runner de la VM.
+    if: github.repository == 'fvillena/amigosecreto'
+    runs-on: [self-hosted, amigosecreto]
+    timeout-minutes: 20
+    env:
+      # Carpeta del despliegue en la VM (con .env y docker-compose.yml). Se puede cambiar con
+      # una variable del repositorio: Settings → Secrets and variables → Actions → Variables.
+      DEPLOY_DIR: ${{ vars.DEPLOY_DIR || '/opt/amigosecreto' }}
+    steps:
+      - name: Actualizar el código
+        run: |
+          set -euo pipefail
+          cd "$DEPLOY_DIR"
+          git fetch --quiet origin main
+          # Solo avanza (fast-forward). Si hay cambios locales en archivos versionados, falla
+          # en vez de borrarlos. .env y docker-compose.yml no están versionados: no se tocan.
+          git merge --ff-only "${GITHUB_SHA}"
+          git log -1 --format='Desplegando %h: %s'
+
+      - name: Construir la imagen
+        # Si la compilación o los tests fallan aquí, la versión anterior sigue funcionando.
+        run: |
+          set -euo pipefail
+          cd "$DEPLOY_DIR"
+          docker compose build app
+
+      - name: Levantar la nueva versión
+        run: |
+          set -euo pipefail
+          cd "$DEPLOY_DIR"
+          docker compose up -d
+
+      - name: Verificar que responde
+        run: |
+          set -euo pipefail
+          cd "$DEPLOY_DIR"
+          for i in $(seq 1 30); do
+            if docker compose exec -T app node -e "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" 2>/dev/null; then
+              echo "La app responde."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "La app no respondió después de 60 s. Últimos logs:"
+          docker compose logs --tail=80 app
+          exit 1
+
+      - name: Limpiar imágenes viejas
+        if: success()
+        run: docker image prune -f
