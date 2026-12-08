@@ -16,6 +16,7 @@ import {
   Secret,
   Submit,
 } from '@/app/components';
+import { RememberLink } from '@/app/my-games';
 import {
   addParticipantsAction,
   addRestrictionAction,
@@ -89,9 +90,12 @@ export default async function AdminPage({
         </div>
       )}
 
+      <RememberLink kind="admin" id={game.id} token={token} gameName={game.name} personName={me?.name ?? null} />
+
       <div className="notice">
         <strong>Guarda este link de administrador.</strong> No hay cuentas ni email: es la única forma de volver a este
-        panel. Quien lo tenga puede ver y editar todo.
+        panel. Quien lo tenga puede ver y editar todo. En este navegador también queda en &quot;Tus juegos&quot;, en la
+        página de inicio.
         <div className="linkbox" style={{ marginTop: 8 }}>
           {adminUrl}
         </div>

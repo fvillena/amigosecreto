@@ -5,6 +5,7 @@ import { connection } from 'next/server';
 import { getParticipantView } from '@/lib/game';
 import { EventInfo, ReceiverCard } from '@/app/shared';
 import { Reveal, VisitTracker, WishEditor } from '@/app/components';
+import { RememberLink } from '@/app/my-games';
 
 type Props = { params: Promise<{ token: string }> };
 
@@ -28,6 +29,7 @@ export default async function ParticipantPage({ params }: { params: Promise<{ to
   return (
     <>
       <VisitTracker token={token} />
+      <RememberLink kind="p" id={me.id} token={token} gameName={game.name} personName={me.name} />
       <div className="header">
         <div className="eyebrow">Amigo secreto</div>
         <h1>{game.name}</h1>

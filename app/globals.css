@@ -233,3 +233,10 @@ details[open] > summary { margin-bottom: 8px; }
 .save-state.dirty { color: var(--amber); }
 .save-state.saved { color: var(--green); }
 .save-state.error { color: var(--red); }
+
+.my-games { list-style: none; margin: 0; padding: 0; }
+.my-games li { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--border); }
+.my-games li:first-child { border-top: none; }
+.my-games a { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 10px 0; text-decoration: none; color: var(--text); }
+.my-games a:hover .my-game-name { color: var(--red); }
+.my-game-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

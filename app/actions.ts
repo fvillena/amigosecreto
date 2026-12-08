@@ -42,6 +42,11 @@ export async function createGameAction(_: ActionState, fd: FormData): Promise<Ac
 
 // ---------- Participante ----------
 
+export async function checkLinksAction(links: { kind: string; token: string }[]): Promise<G.StoredLinkStatus[]> {
+  if (!Array.isArray(links)) return [];
+  return G.checkLinks(links.map((l) => ({ kind: String(l?.kind ?? ''), token: String(l?.token ?? '') })));
+}
+
 export async function markSeenAction(token: string): Promise<void> {
   await G.markSeen(String(token));
 }

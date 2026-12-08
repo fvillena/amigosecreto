@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { ActionForm, Submit } from './components';
+import { MyGames } from './my-games';
 import { createGameAction } from './actions';
 import { pageMeta, SITE_NAME } from '@/lib/meta';
 import { getBaseUrl } from '@/lib/url';
@@ -155,6 +156,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
       </header>
 
       {sp.eliminado && <div className="notice ok">El juego fue eliminado.</div>}
+
+      <MyGames />
 
       <section className="card" id="crear" aria-labelledby="crear-titulo">
         <h2 id="crear-titulo">Crea tu sorteo de amigo secreto</h2>

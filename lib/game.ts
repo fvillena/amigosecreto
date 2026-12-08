@@ -664,6 +664,40 @@ export async function setAssignments(adminToken: string, pairs: Record<string, s
   });
 }
 
+// ---------- Links guardados en el navegador ("Tus juegos") ----------
+
+export interface StoredLinkStatus {
+  token: string;
+  kind: 'admin' | 'p';
+  gameName: string;
+  personName: string | null;
+}
+
+/** Devuelve solo los links que siguen siendo válidos, con nombres actualizados. */
+export async function checkLinks(links: { kind: string; token: string }[]): Promise<StoredLinkStatus[]> {
+  const admin = links.filter((l) => l.kind === 'admin' && isTokenShape(l.token)).map((l) => l.token).slice(0, 50);
+  const part = links.filter((l) => l.kind === 'p' && isTokenShape(l.token)).map((l) => l.token).slice(0, 50);
+  const out: StoredLinkStatus[] = [];
+  if (admin.length) {
+    const { rows } = await pool.query(
+      `SELECT g.admin_token, g.name,
+              (SELECT name FROM participants WHERE game_id = g.id AND is_admin LIMIT 1) AS admin_name
+       FROM games g WHERE g.admin_token = ANY($1::text[])`,
+      [admin],
+    );
+    for (const r of rows) out.push({ token: r.admin_token, kind: 'admin', gameName: r.name, personName: r.admin_name });
+  }
+  if (part.length) {
+    const { rows } = await pool.query(
+      `SELECT p.token, p.name, g.name AS game_name
+       FROM participants p JOIN games g ON g.id = p.game_id WHERE p.token = ANY($1::text[])`,
+      [part],
+    );
+    for (const r of rows) out.push({ token: r.token, kind: 'p', gameName: r.game_name, personName: r.name });
+  }
+  return out;
+}
+
 // ---------- Superadmin ----------
 
 export interface GameSummary {
