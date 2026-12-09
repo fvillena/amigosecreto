@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@/lib/meta';
@@ -31,7 +32,7 @@ export default async function ParticipantPage({ params }: { params: Promise<{ to
       <VisitTracker token={token} />
       <RememberLink kind="p" id={me.id} token={token} gameName={game.name} personName={me.name} />
       <div className="header">
-        <div className="eyebrow">Amigo secreto</div>
+        <div className="eyebrow">Tu juego</div>
         <h1>{game.name}</h1>
         <p className="muted">Hola, {me.name} 👋</p>
       </div>
@@ -60,6 +61,10 @@ export default async function ParticipantPage({ params }: { params: Promise<{ to
 
       <p className="muted small center">
         Este link es solo tuyo: no lo compartas. Guárdalo para volver a entrar.
+      </p>
+
+      <p className="muted small center promo">
+        ¿Organizas otro grupo? <Link href="/">Crea tu amigo secreto gratis</Link>
       </p>
     </>
   );

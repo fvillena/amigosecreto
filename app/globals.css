@@ -28,6 +28,11 @@ html, body {
 
 .container { max-width: 760px; margin: 0 auto; padding: 20px 16px 96px; }
 
+.site-header { margin: -8px 0 12px; }
+.site-header .brand { display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; color: var(--text); font-weight: 700; text-decoration: none; }
+.site-header .brand:hover { color: var(--red); }
+.promo { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+
 h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 4px; }
 h2 { font-size: 1.2rem; margin: 0 0 12px; }
 h3 { font-size: 1rem; margin: 0 0 8px; }

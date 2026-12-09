@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { ToastProvider } from './components';
+import { SiteHeader } from './site-header';
 import { getBaseUrl } from '@/lib/url';
 import { pageMeta } from '@/lib/meta';
 import './globals.css';
@@ -28,7 +29,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="es">
       <body>
         <ToastProvider>
-          <main className="container">{children}</main>
+          <main className="container">
+            <SiteHeader />
+            {children}
+          </main>
         </ToastProvider>
       </body>
     </html>
