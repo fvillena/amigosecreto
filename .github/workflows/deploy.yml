@@ -64,6 +64,13 @@ jobs:
           docker compose logs --tail=80 app
           exit 1
 
-      - name: Limpiar imágenes viejas
-        if: success()
-        run: docker image prune -f
+      - name: Limpiar imágenes viejas y caché de construcción
+        # Corre siempre (también si el despliegue falló), porque una compilación fallida igual
+        # deja caché. Nunca toca contenedores en uso, volúmenes ni la base de datos.
+        # Ojo: el caché de construcción es de todo Docker en la VM, así que también se borra el de
+        # otros proyectos (solo hace que su próxima compilación tarde un poco más).
+        if: always()
+        run: |
+          docker image prune -f || true
+          docker builder prune -af || true
+          docker system df || true

@@ -113,8 +113,9 @@ GitHub → *Actions* → **Desplegar** → **Run workflow**. Debería terminar e
 | `permission denied … /var/run/docker.sock` | El usuario no está en el grupo `docker`, o el servicio se instaló antes de agregarlo: `sudo usermod -aG docker github-runner` y luego `sudo ./svc.sh stop && sudo ./svc.sh start`. |
 | `fatal: detected dubious ownership` | Algún archivo quedó con otro dueño: repite el `find … chown` del paso 2. |
 | `Not possible to fast-forward` | Hay cambios locales en archivos versionados en la VM. Revisa con `git -C /opt/amigosecreto status`; descártalos (`git checkout -- <archivo>`) o súbelos al repositorio. |
-| El despliegue queda en *Queued* | El runner está apagado o sin la etiqueta `amigosecreto`: `sudo ./svc.sh status` en `/home/github-runner/actions-runner`. |
+| El despliegue queda en *Queued* | El runner está apagado o sin la etiqueta `amigosecreto`: `sudo ./svc.sh status` en `/home/github-runner`. |
 | "La app no respondió" | Revisa los logs que muestra el paso, o `docker compose logs app` en la VM. |
+| El disco se llena | Cada despliegue ya borra imágenes viejas y el caché de construcción. Para ver qué ocupa espacio: `docker system df`. Para liberar a mano: `docker image prune -f` y `docker builder prune -af`. |
 
 ## Desinstalar
 
