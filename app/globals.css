@@ -28,10 +28,10 @@ html, body {
 
 .container { max-width: 760px; margin: 0 auto; padding: 20px 16px 96px; }
 
-.site-header { background: var(--card); border-bottom: 1px solid var(--border); box-shadow: 0 1px 3px rgba(31, 29, 26, 0.05); }
+.site-header { background: var(--red); box-shadow: 0 1px 3px rgba(31, 29, 26, 0.15); }
 .site-header-inner { max-width: 760px; margin: 0 auto; padding: 0 16px; }
-.site-header .brand { display: inline-flex; align-items: center; gap: 8px; padding: 12px 0; color: var(--text); font-weight: 700; font-size: 1.05rem; text-decoration: none; }
-.site-header .brand:hover { color: var(--red); }
+.site-header .brand { display: inline-flex; align-items: center; gap: 8px; padding: 12px 0; color: #fff; font-weight: 700; font-size: 1.05rem; text-decoration: none; }
+.site-header .brand:hover { color: #fff; text-decoration: underline; }
 .promo { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
 
 h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 4px; }
