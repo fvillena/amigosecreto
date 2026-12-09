@@ -9,9 +9,11 @@ export function SiteHeader() {
   if (pathname === '/') return null;
   return (
     <header className="site-header">
-      <Link href="/" className="brand">
-        <span aria-hidden="true">🎁</span> Amigo Secreto
-      </Link>
+      <div className="site-header-inner">
+        <Link href="/" className="brand">
+          <span aria-hidden="true">🎁</span> Amigo Secreto
+        </Link>
+      </div>
     </header>
   );
 }

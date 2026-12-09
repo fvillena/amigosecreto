@@ -29,10 +29,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="es">
       <body>
         <ToastProvider>
-          <main className="container">
-            <SiteHeader />
-            {children}
-          </main>
+          <SiteHeader />
+          <main className="container">{children}</main>
         </ToastProvider>
       </body>
     </html>
