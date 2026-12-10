@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getParticipantViewForAdmin } from '@/lib/game';
-import { AssignmentsProvider, RevealToggle, Secret, WishEditor } from '@/app/components';
+import { AssignmentsProvider, Secret, WishEditor } from '@/app/components';
 
 export default async function AdminParticipantPage({
   params,
@@ -31,7 +31,6 @@ export default async function AdminParticipantPage({
                 {receiver.name}
               </Secret>
             </span>
-            <RevealToggle />
           </div>
         )}
       </div>
