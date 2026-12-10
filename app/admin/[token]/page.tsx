@@ -125,7 +125,7 @@ export default async function AdminPage({
         </div>
         {drawn && (
           <div style={{ margin: '4px 0 12px' }}>
-            <RevealToggle />
+            <RevealToggle total={participants.length} hint="O toca una franja ██ para ver solo ese emparejamiento." />
           </div>
         )}
 
@@ -153,7 +153,10 @@ export default async function AdminPage({
                 )}
                 {drawn && (
                   <span className="chip">
-                    🎁 → <Secret>{nameOf(p.receiverId)}</Secret>
+                    🎁 →{' '}
+                    <Secret giverId={p.id} giverName={p.name}>
+                      {nameOf(p.receiverId)}
+                    </Secret>
                   </span>
                 )}
               </div>
@@ -309,7 +312,7 @@ export default async function AdminPage({
                     🤫 Las asignaciones están ocultas para que no te lleves la sorpresa. Puedes verlas y editarlas cuando
                     quieras.
                   </p>
-                  <RevealToggle className="btn primary" />
+                  <RevealToggle className="btn primary" total={participants.length} />
                 </div>
               }
             >

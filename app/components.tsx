@@ -428,42 +428,138 @@ export function RestrictionFields({ people }: { people: { id: string; name: stri
 
 // ---------- Asignaciones ocultas para el admin ----------
 
-const RevealCtx = createContext<{ revealed: boolean; setRevealed: (v: boolean) => void }>({
+type RevealState = {
+  /** Todas las asignaciones visibles (botón "Mostrar asignaciones"). */
+  revealed: boolean;
+  setRevealed: (v: boolean) => void;
+  /** Personas (quien regala) cuyo emparejamiento se reveló por separado. */
+  shown: ReadonlySet<string>;
+  toggleOne: (giverId: string) => void;
+};
+
+const RevealCtx = createContext<RevealState>({
   revealed: false,
   setRevealed: () => {},
+  shown: new Set(),
+  toggleOne: () => {},
 });
 
-/** Las asignaciones parten ocultas. La elección se recuerda en esta pestaña (sessionStorage). */
+/**
+ * Las asignaciones parten ocultas. Se pueden mostrar todas o una por una. Lo revelado se recuerda
+ * solo en esta pestaña (sessionStorage): al cerrarla vuelve a quedar todo oculto.
+ */
 export function AssignmentsProvider({ storageKey, children }: { storageKey: string; children: ReactNode }) {
   const [revealed, setState] = useState(false);
+  const [shown, setShown] = useState<ReadonlySet<string>>(() => new Set());
   const key = `reveal:${storageKey}`;
+  const oneKey = `reveal-one:${storageKey}`;
   useEffect(() => {
     if (sessionStorage.getItem(key) === '1') setState(true);
-  }, [key]);
+    try {
+      const ids: unknown = JSON.parse(sessionStorage.getItem(oneKey) ?? '[]');
+      if (Array.isArray(ids)) setShown(new Set(ids.filter((x): x is string => typeof x === 'string')));
+    } catch {
+      sessionStorage.removeItem(oneKey);
+    }
+  }, [key, oneKey]);
+  const saveShown = useCallback(
+    (next: ReadonlySet<string>) => {
+      setShown(next);
+      if (next.size) sessionStorage.setItem(oneKey, JSON.stringify([...next]));
+      else sessionStorage.removeItem(oneKey);
+    },
+    [oneKey],
+  );
   const setRevealed = useCallback(
     (v: boolean) => {
       setState(v);
       if (v) sessionStorage.setItem(key, '1');
-      else sessionStorage.removeItem(key);
+      else {
+        sessionStorage.removeItem(key);
+        // "Ocultar asignaciones" oculta todo, también lo revelado por separado.
+        saveShown(new Set());
+      }
     },
-    [key],
+    [key, saveShown],
   );
-  return <RevealCtx.Provider value={{ revealed, setRevealed }}>{children}</RevealCtx.Provider>;
+  const toggleOne = useCallback(
+    (giverId: string) => {
+      const next = new Set(shown);
+      if (next.has(giverId)) next.delete(giverId);
+      else next.add(giverId);
+      saveShown(next);
+    },
+    [shown, saveShown],
+  );
+  return (
+    <RevealCtx.Provider value={{ revealed, setRevealed, shown, toggleOne }}>{children}</RevealCtx.Provider>
+  );
 }
 
-export function RevealToggle({ className = 'btn small' }: { className?: string }) {
-  const { revealed, setRevealed } = useContext(RevealCtx);
-  return (
+export function RevealToggle({
+  className = 'btn small',
+  total,
+  hint,
+}: {
+  className?: string;
+  total?: number;
+  /** Texto de ayuda bajo el botón, solo mientras no está todo revelado. */
+  hint?: string;
+}) {
+  const { revealed, setRevealed, shown } = useContext(RevealCtx);
+  let label = revealed ? '🙈 Ocultar asignaciones' : '👀 Mostrar asignaciones';
+  if (!revealed && shown.size > 0) {
+    label = total ? `👀 Mostrar todas (${shown.size} de ${total} visibles)` : '👀 Mostrar todas';
+  }
+  const button = (
     <button type="button" className={className} onClick={() => setRevealed(!revealed)}>
-      {revealed ? '🙈 Ocultar asignaciones' : '👀 Mostrar asignaciones'}
+      {label}
     </button>
   );
+  if (!hint || revealed) return button;
+  return (
+    <>
+      {button}
+      <p className="muted small" style={{ margin: '6px 0 0' }}>
+        {hint}
+      </p>
+    </>
+  );
 }
 
-/** Muestra `children` solo si las asignaciones están reveladas; si no, una franja censurada. */
-export function Secret({ children, fallback }: { children: ReactNode; fallback?: ReactNode }) {
-  const { revealed } = useContext(RevealCtx);
+/**
+ * Muestra `children` solo si las asignaciones están reveladas; si no, una franja censurada.
+ * Con `giverId`, la franja es un botón que revela (u oculta) solo ese emparejamiento.
+ */
+export function Secret({
+  children,
+  fallback,
+  giverId,
+  giverName,
+}: {
+  children: ReactNode;
+  fallback?: ReactNode;
+  giverId?: string;
+  giverName?: string;
+}) {
+  const { revealed, shown, toggleOne } = useContext(RevealCtx);
   if (revealed) return <>{children}</>;
+  if (giverId) {
+    const isShown = shown.has(giverId);
+    const who = giverName ? ` ${giverName}` : '';
+    return (
+      <button
+        type="button"
+        className={`secret-toggle${isShown ? ' shown' : ''}`}
+        onClick={() => toggleOne(giverId)}
+        aria-pressed={isShown}
+        aria-label={isShown ? undefined : `Mostrar a quién le regala${who}`}
+        title={isShown ? 'Ocultar de nuevo' : 'Mostrar solo este'}
+      >
+        {isShown ? children : <span className="censored">██████</span>}
+      </button>
+    );
+  }
   return <>{fallback ?? <span className="censored" aria-label="Oculto">██████</span>}</>;
 }
 

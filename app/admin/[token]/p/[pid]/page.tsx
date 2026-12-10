@@ -26,7 +26,10 @@ export default async function AdminParticipantPage({
         {receiver && (
           <div className="row wrap muted">
             <span>
-              Le regala a <Secret>{receiver.name}</Secret>
+              Le regala a{' '}
+              <Secret giverId={me.id} giverName={me.name}>
+                {receiver.name}
+              </Secret>
             </span>
             <RevealToggle />
           </div>
