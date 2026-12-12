@@ -31,6 +31,9 @@ administrador del juego (que también participa) controla todo desde su propio l
 - **SEO**: solo la página de inicio se indexa, con contenido, preguntas frecuentes, datos estructurados (JSON-LD),
   `robots.txt`, `sitemap.xml`, URL canónica y manifiesto. Los links de juegos, el panel de admin y el superadmin
   llevan `noindex`. Define `APP_URL` para que la URL canónica y el sitemap usen tu dominio.
+- **IndexNow**: cada despliegue avisa a Bing, Yandex, Seznam y otros buscadores que el sitio cambió. La clave está en
+  `public/<clave>.txt` y en `.github/workflows/deploy.yml` (`INDEXNOW_KEY`); si usas otro dominio, define la variable
+  del repositorio `SITE_URL`. Google no usa IndexNow: para Google, registra el sitio en Search Console.
 
 ### Detalles de privacidad
 

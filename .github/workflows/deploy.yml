@@ -25,6 +25,10 @@ jobs:
       # Carpeta del despliegue en la VM (con .env y docker-compose.yml). Se puede cambiar con
       # una variable del repositorio: Settings → Secrets and variables → Actions → Variables.
       DEPLOY_DIR: ${{ vars.DEPLOY_DIR || '/opt/amigosecreto' }}
+      # URL pública del sitio, para avisar a los buscadores (IndexNow).
+      SITE_URL: ${{ vars.SITE_URL || 'https://amigosecreto.villena.cl' }}
+      # Clave de IndexNow: es pública a propósito; el archivo public/<clave>.txt la publica en el sitio.
+      INDEXNOW_KEY: f67076bf24d64f3fac861d886a7927d0
     steps:
       - name: Actualizar el código
         run: |
@@ -63,6 +67,23 @@ jobs:
           echo "La app no respondió después de 60 s. Últimos logs:"
           docker compose logs --tail=80 app
           exit 1
+
+      - name: Avisar a los buscadores (IndexNow)
+        # Bing, Yandex, Seznam, Naver y otros comparten los avisos de IndexNow. Google no lo usa.
+        # Si falla, solo deja una advertencia: el despliegue ya terminó bien.
+        if: success()
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          host="${SITE_URL#https://}"; host="${host%%/*}"
+          body=$(printf '{"host":"%s","key":"%s","keyLocation":"%s/%s.txt","urlList":["%s/"]}' \
+            "$host" "$INDEXNOW_KEY" "$SITE_URL" "$INDEXNOW_KEY" "$SITE_URL")
+          code=$(curl -sS -o /tmp/indexnow.out -w '%{http_code}' --max-time 20 \
+            -H 'Content-Type: application/json; charset=utf-8' -d "$body" https://api.indexnow.org/indexnow || echo 000)
+          case "$code" in
+            200|202) echo "IndexNow aceptó el aviso (HTTP $code)." ;;
+            *) echo "::warning::IndexNow respondió HTTP $code: $(head -c 300 /tmp/indexnow.out 2>/dev/null)" ;;
+          esac
 
       - name: Limpiar imágenes viejas y caché de construcción
         # Corre siempre (también si el despliegue falló), porque una compilación fallida igual

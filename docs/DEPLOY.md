@@ -117,6 +117,13 @@ GitHub → *Actions* → **Desplegar** → **Run workflow**. Debería terminar e
 | "La app no respondió" | Revisa los logs que muestra el paso, o `docker compose logs app` en la VM. |
 | El disco se llena | Cada despliegue ya borra imágenes viejas y el caché de construcción. Para ver qué ocupa espacio: `docker system df`. Para liberar a mano: `docker image prune -f` y `docker builder prune -af`. |
 
+## Avisar a los buscadores (IndexNow)
+
+Después de cada despliegue exitoso, el paso "Avisar a los buscadores" envía la página de inicio a IndexNow, que
+comparte el aviso con Bing, Yandex, Seznam, Naver y otros. Si falla, el despliegue no falla: solo deja una advertencia
+en el resumen de la ejecución. Si el sitio usa otro dominio, define la variable del repositorio `SITE_URL` (Settings →
+Secrets and variables → Actions → Variables), por ejemplo `https://amigosecreto.cl`.
+
 ## Desinstalar
 
 ```bash
